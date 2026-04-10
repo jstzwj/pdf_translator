@@ -1,13 +1,15 @@
 translator:
-  type: google_translate #openai
-  openai_api_key: YOUR-KEY-GOES-HERE
+  type: anthropic
+  base_url: https://router.latyas.com
+  api_key: sk-91c9bc4bcfa8c82dbbbaef6f725eac407762c7f714b50cda95a1cedc2ec2027c
+  model: claude-sonnet-4-20250514
 
 layout:
   type: 'dit'
   device: 'cuda'
 
 ocr:
-  type: 'paddle'
+  type: 'paddleocr_vl'
   device: 'cuda'
 
 font:

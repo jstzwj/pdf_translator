@@ -132,11 +132,19 @@ class TranslateApi:
             pdf_images = convert_from_bytes(pdf_path_or_bytes, dpi=self.DPI)
         
         pdf_files = []
-        
+        total_pages = len(pdf_images)
+        p_from_actual = max(p_from, 0)
+        p_to_actual = p_to if p_to > 0 else total_pages - 1
+        pages_to_process = p_to_actual - p_from_actual + 1
+        print(f"PDF: {total_pages} pages, processing pages {p_from_actual+1}-{p_to_actual+1} ({pages_to_process} pages)")
+
         reached_references = False
-        for i, image in tqdm(enumerate(pdf_images)):
-            if i < p_from: continue
-            if i > p_to and p_to != 0: break
+        processed = 0
+        for i, image in enumerate(pdf_images):
+            if i < p_from_actual: continue
+            if i > p_to_actual: break
+            processed += 1
+            print(f"--- Page {processed}/{pages_to_process} (original page {i+1}) ---")
             result = layout_engine.get_single_layout(image)
             result = ocr_engine.get_all_text(result)
             result = translator.translate_all(result, from_lang, to_lang)

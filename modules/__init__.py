@@ -1,12 +1,17 @@
 
 
 def load_translator(cfg: dict):
+    if cfg['type'] == 'anthropic':
+        from .translate.anthropic_claude import TranslateAnthropic
+        translator = TranslateAnthropic()
+        translator.init(cfg)
+        return translator
     if cfg['type'] == 'openai':
         from .translate.openai_gpt import TranslateOpenAIGPT
         translator = TranslateOpenAIGPT()
         translator.init(cfg)
         return translator
-    
+
     raise("unknown translator")
 
 def load_layout_engine(cfg: dict):
@@ -19,12 +24,12 @@ def load_layout_engine(cfg: dict):
     raise("unknown layout engine")
 
 def load_ocr_engine(cfg: dict):
-    if cfg['type'] == 'paddle':
-        from .ocr.paddle import PaddleOCR
-        engine = PaddleOCR()
+    if cfg['type'] == 'paddleocr_vl':
+        from .ocr.paddle import PaddleOCRVL
+        engine = PaddleOCRVL()
         engine.init(cfg)
         return engine
-    
+
     raise("unknown ocr engine")
 
 def load_font_engine(cfg: dict):

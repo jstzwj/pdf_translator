@@ -1,40 +1,56 @@
 import re
-import numpy as np
-from pathlib import Path
+from PIL import Image
 from tqdm import tqdm
-from .base import OCRBase 
-from utils import OCRModel
+from .base import OCRBase
 
-class PaddleOCR(OCRBase):
+
+class PaddleOCRVL(OCRBase):
     def init(self, cfg: dict):
-        self.ocr_model = OCRModel(
-            model_root_dir= Path("models/paddle-ocr"), device=cfg['device']
-        )
- 
-    def get_all_text(self, layout) -> str:
+        import torch
+        from transformers import AutoProcessor, AutoModelForImageTextToText
 
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.model = AutoModelForImageTextToText.from_pretrained(
+            "PaddlePaddle/PaddleOCR-VL-1.5",
+            dtype=torch.bfloat16,
+            device_map=device,
+        ).eval()
+        self.processor = AutoProcessor.from_pretrained("PaddlePaddle/PaddleOCR-VL-1.5")
+
+    def get_all_text(self, layout) -> str:
         for i, line in tqdm(enumerate(layout)):
             if line.type in ["text", "list", "title"]:
-                # update this so image is created from images and layout bbox info
                 image = line.image
-                ocr_results = self.get_text(image)
-                text = list(map(lambda x: x[0],ocr_results[1]))
-                text = " ".join(text)
-                clean_text = re.sub(r"\n|\t", " ", text)
+                text = self.get_text(image)
+                clean_text = re.sub(r"[^\S\n]+", " ", text.strip())
                 line.text = clean_text
-
-                lasty = 0
-                cnt = 0
-                for x in ocr_results[0]:
-                    if x[0][1] > lasty:
-                        cnt+=1
-                        lasty = x[2][1]
-
-                line.line_cnt = cnt
-
-
+                line.line_cnt = text.count("\n") + 1
         return layout
-    
+
     def get_text(self, image):
-        return self.ocr_model(image)
-                
+        pil_image = Image.fromarray(image).convert("RGB")
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image", "image": pil_image},
+                    {"type": "text", "text": "OCR:"},
+                ],
+            }
+        ]
+        inputs = self.processor.apply_chat_template(
+            messages,
+            add_generation_prompt=True,
+            tokenize=True,
+            return_dict=True,
+            return_tensors="pt",
+        ).to(self.model.device)
+
+        outputs = self.model.generate(
+            **inputs, max_new_tokens=512, do_sample=False
+        )
+        result = self.processor.decode(
+            outputs[0][inputs["input_ids"].shape[-1] : -1],
+            skip_special_tokens=True,
+        )
+        return result

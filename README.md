@@ -20,7 +20,7 @@
    - UniLM DiT
 
 - OCR engines:
-   - PaddleOCR
+   - PaddleOCR-VL-1.5
 
 - Font recognition engines:
    - /
@@ -40,31 +40,11 @@
 change type to 'openai' and enter your key under openai_api_key
 if this is not changed translation engine will default to google translate
 
-
-### docker installation
-
-3. **Build the docker image via Makefile**
+3. **create venv and activate**
 
 ```bash
-   make build
-```
-
-4. **Run the docker container via Makefile**
-
-```bash
-   make run
-```
-
-### venv installation
-
-3. **create venv and activte**
-
-prerequesites:
-- ffmpeg, ... possibly more, check Dockerfile if you are running into issues
-
-```bash
-python3 -m venv .
-source bin/activate
+python3 -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 ```
 
 4. **install requirements**
@@ -74,13 +54,7 @@ pip3 install -r requirements.txt
 pip3 install "git+https://github.com/facebookresearch/detectron2.git"
 ```
 
-5. **get models**
-
-```bash
-make get_models
-```
-
-6. **run**
+5. **run**
 
 ```bash
 python3 server.py
@@ -97,7 +71,6 @@ http://localhost:8765
 ## Requirements
 
 - NVIDIA GPU **(currently only support NVIDIA GPU)**
-- Docker
 
 ## License
 
@@ -115,12 +88,12 @@ This repository is licensed under CC BY-NC 4.0. See [LICENSE](./LICENSE.md) for 
 - [ ] add support for translating tables
 - [ ] add support for translating text within images
 
-      
+
 ## References
 
 - based on https://github.com/discus0434/pdf-translator
 
 - For PDF layout analysis, using [DiT](https://github.com/microsoft/unilm).
 
-- For PDF to text conversion, using [PaddlePaddle](https://github.com/PaddlePaddle/PaddleOCR) model.
+- For PDF to text extraction, using [PaddleOCR-VL-1.5](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5).
 
