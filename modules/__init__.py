@@ -20,7 +20,12 @@ def load_layout_engine(cfg: dict):
         engine = DiTLayout()
         engine.init(cfg)
         return engine
-    
+    if cfg['type'] == 'pp_doclayout_v2':
+        from .layout.pp_doclayout_v2 import PPDocLayoutV2
+        engine = PPDocLayoutV2()
+        engine.init(cfg)
+        return engine
+
     raise("unknown layout engine")
 
 def load_ocr_engine(cfg: dict):
@@ -38,5 +43,5 @@ def load_font_engine(cfg: dict):
         engine = SimpleFont()
         engine.init(cfg)
         return engine
-    
-    raise("unknown ocr engine")
+
+    raise("unknown font engine")

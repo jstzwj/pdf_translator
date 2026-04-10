@@ -25,6 +25,10 @@ class PaddleOCRVL(OCRBase):
                 clean_text = re.sub(r"[^\S\n]+", " ", text.strip())
                 line.text = clean_text
                 line.line_cnt = text.count("\n") + 1
+            elif line.type in ("formula", "equation"):
+                # Skip formula blocks - they will be preserved as-is
+                line.text = None
+                line.translated_text = None
         return layout
 
     def get_text(self, image):

@@ -148,7 +148,7 @@ class TranslateApi:
             result = layout_engine.get_single_layout(image)
             result = ocr_engine.get_all_text(result)
             result = translator.translate_all(result, from_lang, to_lang)
-            result = font_engine.get_all_fonts(result)
+            result = font_engine.get_all_fonts_by_lang(result, to_lang)
 
 
             output_path = output_dir / f"{i:03}.pdf"
@@ -196,41 +196,62 @@ class TranslateApi:
         img = np.array(image, dtype=np.uint8)
         for line in result:
             if line.type in ["text", "list"]:
-                if line.text:
+                if line.text and line.translated_text:
 
                     height = line.bbox[3] - line.bbox[1]
                     width = line.bbox[2] - line.bbox[0]
-                    
-                    # calculate text wrapping
+
+                    # Adaptive font size: shrink until text fits the bbox
+                    font_size = line.font['size']
+                    ygain = line.font['ygain']
+                    fnt = ImageFont.truetype(line.font['path'], font_size)
+
+                    # Try decreasing font size until text fits
+                    for _ in range(10):
+                        chars_per_line = int(width / (font_size / 2.4)) - 1
+                        if chars_per_line < 5:
+                            break
+                        processed_text = fw_fill(
+                            line.translated_text,
+                            width=chars_per_line,
+                        )
+                        num_lines = processed_text.count('\n') + 1
+                        needed_height = num_lines * ygain
+                        if needed_height <= height:
+                            break
+                        font_size -= 1
+                        ygain = max(ygain - 2, 10)
+                        fnt = ImageFont.truetype(line.font['path'], font_size)
+
                     processed_text = fw_fill(
                         line.translated_text,
-                        width=int((width) / ((line.font['size'])/2.4))
-                        - 1,
+                        width=int(width / (font_size / 2.4)) - 1,
                     )
 
-                    fnt = ImageFont.truetype('fonts/' + line.font['family'], line.font['size']) 
-                    
                     # create new image block with new text
-                    new_block = Image.new("RGB", ( width, height ), color=(255, 255, 255))
+                    new_block = Image.new("RGB", (width, height), color=(255, 255, 255))
                     draw = ImageDraw.Draw(new_block)
-                    draw_text(draw, processed_text, fnt, line.font['size'], width, line.font['ygain'])
+                    draw_text(draw, processed_text, fnt, font_size, width, ygain)
 
-                    # copy over original image
-                    
+                    # paste back to original position
                     new_block = np.array(new_block)
                     img[
                         int(line.bbox[1]) : int(line.bbox[3]),
                         int(line.bbox[0]) : int(line.bbox[2]),
                     ] = new_block
-            
+
+            elif line.type in ("formula", "equation"):
+                # Formula blocks: keep original image as-is, do not translate
+                pass
+
             elif line.type == "title":
                 title = line.text
                 if title.lower() == "references" or title.lower() == "reference":
                     reached_references = True
 
             else:
-                # TODO: add list, table and image translation support
-                print(f"\n\n\nunknown: {line.type}")
+                # table, figure, etc. - keep original image as-is
+                pass
 
         return img, reached_references
 

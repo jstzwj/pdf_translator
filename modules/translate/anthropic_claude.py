@@ -1,6 +1,9 @@
 import os
 from .base import TranslateBase
 from anthropic import Anthropic
+from anthropic.types import ThinkingConfigDisabledParam
+
+THINKING_DISABLED = ThinkingConfigDisabledParam(type="disabled")
 
 
 def system_prompt(from_lang, to_lang):
@@ -48,6 +51,7 @@ class TranslateAnthropic(TranslateBase):
             model=self.model,
             max_tokens=4096,
             temperature=0.2,
+            thinking=THINKING_DISABLED,
             system=system_prompt(from_lang, to_lang),
             messages=[{"role": "user", "content": text}],
         )
@@ -57,44 +61,28 @@ class TranslateAnthropic(TranslateBase):
         return ""
 
     def translate_all(self, layout, from_lang, to_lang):
-        # Batch translate: collect all text blocks, translate in one API call
-        text_items = []
-        for line in layout:
+        from tqdm import tqdm
+
+        # Translate each block individually for reliability
+        for line in tqdm(layout, desc="Translating blocks"):
             if line.text:
-                text_items.append(line.text)
-
-        if not text_items:
-            return layout
-
-        batch_text = SEP.join(text_items)
-        prompt = (
-            f"Translate the following {len(text_items)} text blocks from {from_lang} to {to_lang}. "
-            f"Blocks are separated by '{SEP}'. "
-            "Return the translations in the same order, separated by the same separator. "
-            "Keep all special characters. Return ONLY the translations."
-        )
-        response = self.client.messages.create(
-            model=self.model,
-            max_tokens=8192,
-            temperature=0.2,
-            system=prompt,
-            messages=[{"role": "user", "content": batch_text}],
-        )
-        result_text = ""
-        for block in response.content:
-            if block.type == "text":
-                result_text = block.text
-                break
-
-        translations = result_text.split(SEP)
-
-        idx = 0
-        for line in layout:
-            if line.text:
-                if idx < len(translations):
-                    line.translated_text = translations[idx].strip()
-                else:
+                try:
+                    response = self.client.messages.create(
+                        model=self.model,
+                        max_tokens=2048,
+                        temperature=0.2,
+                        thinking=THINKING_DISABLED,
+                        system=system_prompt(from_lang, to_lang),
+                        messages=[{"role": "user", "content": line.text}],
+                    )
+                    for block in response.content:
+                        if block.type == "text":
+                            line.translated_text = block.text.strip()
+                            break
+                    else:
+                        line.translated_text = line.text
+                except Exception as e:
+                    print(f"Translation error: {e}, using original text")
                     line.translated_text = line.text
-                idx += 1
 
         return layout
