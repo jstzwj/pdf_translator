@@ -1,7 +1,6 @@
 import os
 from .textwrap_local import fw_fill, fw_wrap
 from .layout_model import LayoutAnalyzer
-from .gui import create_gradio_app
 
 import yaml
 
@@ -36,14 +35,33 @@ def draw_text(draw, processed_text, current_fnt, font_size, width, ygain):
     first = len(processed_text.split("\n")) > 1
     for l in processed_text.split("\n"):
         words = l.split(" ")
-        words_length = sum(draw.textlength(w, font=current_fnt) for w in words)
-        if first: words_length += 40
-        space_length = (width - words_length) / (len(words))
-        if (space_length > 40): space_length = font_size/2.4
-        x = 0
-        if first: x+= 40
-        for word in words:
+        words = [w for w in words if w]  # remove empty strings
+        if not words:
+            y += ygain
+            first = False
+            continue
+
+        # Calculate total text width
+        word_widths = [draw.textlength(w, font=current_fnt) for w in words]
+        total_text_width = sum(word_widths)
+        if first:
+            total_text_width += 40
+
+        # Calculate space between words to fill width (justify)
+        num_gaps = max(len(words) - 1, 1)
+        indent = 40 if first else 0
+        space_length = (width - indent - total_text_width) / num_gaps
+        max_space = font_size / 2.4
+        if space_length > max_space:
+            space_length = max_space
+        if space_length < 0:
+            space_length = 0
+
+        x = indent if first else 0
+        for i, word in enumerate(words):
             draw.text((x, y), word, font=current_fnt, fill="black")
-            x += draw.textlength(word, font=current_fnt) + space_length
+            x += word_widths[i]
+            if i < len(words) - 1:
+                x += space_length
         y += ygain
         first = False

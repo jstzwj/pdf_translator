@@ -5,9 +5,6 @@ transformers>=5.0.0
 accelerate
 sentencepiece
 pdf2image
-fastapi
-fastapi[uvicorn]
-uvicorn
 PyPDF2
 matplotlib
 timm
@@ -15,16 +12,12 @@ scipy
 shapely
 pyclipper
 scikit-image
-python-multipart
 requests
-gradio>=5.0.0
 Pillow
 blobfile
-mypy
 numpy<2.0.0
-pytest
 einops
-tensorboard
 opencv-python
 openai
 mineru[all]
+PySide6

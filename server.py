@@ -196,9 +196,15 @@ class TranslateApi:
                     ygain = line.font['ygain']
                     fnt = ImageFont.truetype(line.font['path'], font_size)
 
+                    # Estimate average char width from actual font metrics
+                    sample = "测试Test123"
+                    avg_char_width = fnt.getlength(sample) / len(sample)
+                    if avg_char_width < 1:
+                        avg_char_width = font_size / 2.0
+
                     # Try decreasing font size until text fits
                     for _ in range(10):
-                        chars_per_line = int(width / (font_size / 2.4)) - 1
+                        chars_per_line = int(width / avg_char_width) - 1
                         if chars_per_line < 5:
                             break
                         processed_text = fw_fill(
@@ -212,10 +218,13 @@ class TranslateApi:
                         font_size -= 1
                         ygain = max(ygain - 2, 10)
                         fnt = ImageFont.truetype(line.font['path'], font_size)
+                        avg_char_width = fnt.getlength(sample) / len(sample)
+                        if avg_char_width < 1:
+                            avg_char_width = font_size / 2.0
 
                     processed_text = fw_fill(
                         line.translated_text,
-                        width=int(width / (font_size / 2.4)) - 1,
+                        width=int(width / avg_char_width) - 1,
                     )
 
                     # create new image block with new text
