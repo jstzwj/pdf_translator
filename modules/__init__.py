@@ -25,6 +25,11 @@ def load_layout_engine(cfg: dict):
         engine = PPDocLayoutV2()
         engine.init(cfg)
         return engine
+    if cfg['type'] == 'mineru':
+        from .layout.mineru_layout import MineruLayout
+        engine = MineruLayout()
+        engine.init(cfg)
+        return engine
 
     raise("unknown layout engine")
 
@@ -32,6 +37,11 @@ def load_ocr_engine(cfg: dict):
     if cfg['type'] == 'paddleocr_vl':
         from .ocr.paddle import PaddleOCRVL
         engine = PaddleOCRVL()
+        engine.init(cfg)
+        return engine
+    if cfg['type'] == 'mineru':
+        from .ocr.mineru_ocr import MineruOCR
+        engine = MineruOCR()
         engine.init(cfg)
         return engine
 

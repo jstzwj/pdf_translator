@@ -27,4 +27,4 @@ einops
 tensorboard
 opencv-python
 openai
-paddlex>=3.3.0
+mineru[all]

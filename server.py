@@ -1,9 +1,3 @@
-import os
-# Fix PaddlePaddle 3.3+ Windows oneDNN/PIR incompatibility
-os.environ['FLAGS_enable_pir_api'] = '0'
-os.environ['FLAGS_use_mkldnn'] = '0'
-os.environ['FLAGS_new_ir_enabled'] = '0'
-
 import tempfile
 from pathlib import Path
 from typing import List, Tuple, Union
@@ -52,16 +46,6 @@ class TranslateApi:
         Temporary directory for storing translated PDF files
     temp_dir_name: Path
         Path to the temporary directory
-    font: ImageFont
-        Font for drawing text on the image
-    layout_model: PPStructure
-        Layout model for detecting text blocks
-    ocr_model: PaddleOCR
-        OCR model for detecting text in the text blocks
-    translate_model: MarianMTModel
-        Translation model for translating text
-    translate_tokenizer: MarianTokenizer
-        Tokenizer for the translation model
     """
 
     DPI = 200

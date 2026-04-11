@@ -5,13 +5,14 @@ translator:
   model: claude-sonnet-4-20250514
 
 layout:
-  type: 'pp_doclayout_v2'
-  device: 'gpu'
+  type: 'mineru'
+  device: 'cuda'
   threshold: 0.5
 
 ocr:
-  type: 'paddleocr_vl'
+  type: 'mineru'
   device: 'cuda'
+  lang: 'ch'
 
 font:
   type: 'simple'
