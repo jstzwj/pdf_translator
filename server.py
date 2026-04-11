@@ -1,3 +1,9 @@
+import os
+# Fix PaddlePaddle 3.3+ Windows oneDNN/PIR incompatibility
+os.environ['FLAGS_enable_pir_api'] = '0'
+os.environ['FLAGS_use_mkldnn'] = '0'
+os.environ['FLAGS_new_ir_enabled'] = '0'
+
 import tempfile
 from pathlib import Path
 from typing import List, Tuple, Union

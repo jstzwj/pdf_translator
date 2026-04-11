@@ -5,13 +5,6 @@ import numpy as np
 from typing import Literal, Optional
 from dataclasses import asdict, dataclass, field
 
-from detectron2.config import get_cfg
-from detectron2.engine import DefaultPredictor
-from detectron2.config import CfgNode as CN
-from utils.ditod.config import add_vit_config
-
-#from ditod import add_vit_config
-#from ditod.VGTTrainer import DefaultPredictor
 
 @dataclass
 class Layout:
@@ -103,7 +96,10 @@ class LayoutAnalyzer:
 
     def _load_model(
         self, model_root_dir: Path, device: str = "cuda"
-    ) -> DefaultPredictor:
+    ):
+        from detectron2.config import get_cfg
+        from detectron2.engine import DefaultPredictor
+        from utils.ditod.config import add_vit_config
         cfg = get_cfg()
         add_vit_config(cfg)
         cfg.merge_from_file(str(model_root_dir / "config/cascade_dit_base.yml"))

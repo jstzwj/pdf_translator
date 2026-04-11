@@ -6,7 +6,7 @@ translator:
 
 layout:
   type: 'pp_doclayout_v2'
-  device: 'cuda'
+  device: 'gpu'
   threshold: 0.5
 
 ocr:
