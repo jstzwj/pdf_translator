@@ -29,10 +29,11 @@ class MineruOCR(OCRBase):
         for i, line in tqdm(enumerate(layout)):
             if line.type in ["text", "list", "title"]:
                 image = line.image
-                text = self.get_text(image)
+                text, ocr_lines = self.get_text_with_boxes(image)
                 clean_text = re.sub(r"[^\S\n]+", " ", text.strip())
                 line.text = clean_text
                 line.line_cnt = text.count("\n") + 1
+                line.ocr_lines = ocr_lines
             elif line.type in ("formula", "equation"):
                 # Skip formula blocks - they will be preserved as-is
                 line.text = None
@@ -40,25 +41,36 @@ class MineruOCR(OCRBase):
         return layout
 
     def get_text(self, image):
-        """Run OCR on a cropped layout block image and return extracted text."""
-        if image is None or image.size == 0:
-            return ""
+        text, _ = self.get_text_with_boxes(image)
+        return text
 
-        # Ensure image is BGR numpy array (OpenCV convention used by MinerU)
+    def get_text_with_boxes(self, image):
+        """Run OCR and return (text, ocr_lines) with per-line bounding boxes."""
+        if image is None or image.size == 0:
+            return "", []
+
         if not isinstance(image, np.ndarray):
             image = np.array(image)
 
         result = self.ocr_model.ocr(image, det=True, rec=True)
 
         if not result or result[0] is None:
-            return ""
+            return "", []
 
-        # Concatenate all recognized text lines
         texts = []
+        ocr_lines = []
         for item in result[0]:
             if isinstance(item, (list, tuple)) and len(item) == 2:
-                text_info = item[1]
+                bbox_points, text_info = item
                 if isinstance(text_info, (list, tuple)) and len(text_info) >= 1:
                     texts.append(str(text_info[0]))
+                    # bbox_points is a polygon: [[x1,y1],[x2,y2],[x3,y3],[x4,y4]]
+                    if isinstance(bbox_points, (list, np.ndarray)) and len(bbox_points) >= 2:
+                        xs = [p[0] for p in bbox_points]
+                        ys = [p[1] for p in bbox_points]
+                        ocr_lines.append({
+                            "bbox": [int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))],
+                            "text": str(text_info[0]),
+                        })
 
-        return "\n".join(texts)
+        return "\n".join(texts), ocr_lines

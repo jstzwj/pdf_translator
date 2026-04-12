@@ -1,4 +1,3 @@
-import re
 import numpy as np
 from tqdm import tqdm
 from .base import FontBase
@@ -57,8 +56,10 @@ class SimpleFont(FontBase):
 
         for i, line in tqdm(enumerate(layout)):
             if line.type in ["text", "list", "title"]:
-                image = line.image
-                _, size, ygain = self.get_font_info(image, line.line_cnt)
+                size, ygain = self._detect_from_ocr(line)
+                if size is None:
+                    # Fallback to image-based estimation
+                    _, size, ygain = self.get_font_info(line.image, line.line_cnt)
                 line.font = {
                     "family": font_cfg['family'],
                     "size": size,
@@ -66,12 +67,53 @@ class SimpleFont(FontBase):
                     "path": font_cfg['path'],
                 }
             elif line.type in ("formula", "equation"):
-                # Formula blocks don't need font changes
                 pass
 
         return layout
 
+    def _detect_from_ocr(self, line):
+        """Detect font size and line spacing from OCR line bounding boxes.
+
+        Returns (font_size, ygain) or (None, None) if no OCR lines available.
+        """
+        if not line.ocr_lines or len(line.ocr_lines) == 0:
+            return None, None
+
+        boxes = [l["bbox"] for l in line.ocr_lines]
+        line_heights = [b[3] - b[1] for b in boxes]
+        avg_height = sum(line_heights) / len(line_heights)
+
+        if avg_height < 2:
+            return None, None
+
+        # Font size ≈ line height (most fonts render at roughly the bbox height)
+        font_size = round(avg_height)
+
+        # Line spacing: average vertical distance between consecutive line bottoms
+        if len(boxes) >= 2:
+            # Sort by y-coordinate (top of box)
+            sorted_boxes = sorted(boxes, key=lambda b: b[1])
+            gaps = []
+            for j in range(1, len(sorted_boxes)):
+                prev_bottom = sorted_boxes[j - 1][3]
+                curr_top = sorted_boxes[j][1]
+                gap = curr_top - prev_bottom
+                if gap >= 0:  # Only count forward gaps (ignore same-line boxes)
+                    gaps.append(gap)
+            if gaps:
+                avg_gap = sum(gaps) / len(gaps)
+                ygain = round(font_size + avg_gap)
+            else:
+                ygain = round(font_size * 1.2)
+        else:
+            ygain = round(font_size * 1.2)
+
+        print(f"OCR detected: font_size={font_size}, ygain={ygain}, "
+              f"avg_line_height={avg_height:.1f}, num_lines={len(boxes)}")
+        return font_size, ygain
+
     def get_font_info(self, image: np.ndarray, line_cnt: int = 1):
+        """Fallback: estimate font info from block image dimensions."""
         if image.ndim == 3:
             height, width, _ = image.shape
         else:
@@ -79,7 +121,6 @@ class SimpleFont(FontBase):
 
         font_size = height / line_cnt
 
-        print(f"width: {width}, height: {height}, fs: {font_size}")
         if font_size > 46:
             font_size = self.FONT_SIZE + 6
             ygain = 40

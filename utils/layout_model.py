@@ -16,6 +16,7 @@ class Layout:
     translated_text: Optional[str] = None
     line_cnt: Optional[int] = None
     font: Optional[dict] = None
+    ocr_lines: Optional[list] = None  # [{"bbox": [x1,y1,x2,y2], "text": "..."}, ...]
     
     def to_dict(self):
         # Convert the dataclass to a dict
